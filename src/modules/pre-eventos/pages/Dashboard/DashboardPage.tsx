@@ -5,9 +5,10 @@ import {
 } from 'recharts'
 import {
   FileText, TrendingUp, DollarSign, BarChart2,
-  ChevronDown, ChevronRight, SlidersHorizontal, Calendar, MapPin, Music,
+  ChevronDown, ChevronRight, SlidersHorizontal, Calendar, MapPin, Music, Sheet, FileDown,
 } from 'lucide-react'
 import { useAppContext } from '../../contexts/AppContext'
+import { exportarBVExcel, exportarBVPDF } from '../../utils/exportBV'
 import { EVENT_TYPE_LABELS, EVENT_TYPES } from '../../data/defaults'
 import { formatBRL, formatDate, parseLocalDate } from '../../utils/formatters'
 import { RankingAgrupado, type RankingItem, type EventoBreakdown } from '../../components/Dashboard/RankingAgrupado'
@@ -804,9 +805,28 @@ export const DashboardPage: React.FC = () => {
       {/* ── BV por Turma (Festa) — tabela com barra ── */}
       {bvPorTurma.rows.length > 0 && (
         <div className="bg-surface-2 border border-bordercol rounded-card overflow-hidden">
-          <div className="px-5 py-3 border-b border-bordercol">
-            <h2 className="text-white font-semibold text-sm">BV por Turma (Festa)</h2>
-            <p className="text-muted text-[11px]">Margem da Alliance por evento — clique pra abrir. Respeita os filtros e o período.</p>
+          <div className="px-5 py-3 border-b border-bordercol flex items-center justify-between gap-3 flex-wrap">
+            <div>
+              <h2 className="text-white font-semibold text-sm">BV por Turma (Festa)</h2>
+              <p className="text-muted text-[11px]">Margem da Alliance por evento — clique pra abrir. Respeita os filtros e o período.</p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-[11px] text-muted">Exportar BV:</span>
+              <button
+                onClick={() => exportarBVExcel(filtered)}
+                className="flex items-center gap-1.5 text-xs border border-bordercol text-muted hover:text-white hover:bg-white/5 py-1.5 px-2.5 rounded-lg transition-colors"
+                title="Relatório de BV em Excel (2 abas) — respeita os filtros e o período"
+              >
+                <Sheet className="w-3.5 h-3.5" /> Excel
+              </button>
+              <button
+                onClick={() => exportarBVPDF(filtered)}
+                className="flex items-center gap-1.5 text-xs border border-bordercol text-muted hover:text-white hover:bg-white/5 py-1.5 px-2.5 rounded-lg transition-colors"
+                title="Relatório de BV em PDF por centro de custo e festa"
+              >
+                <FileDown className="w-3.5 h-3.5" /> PDF
+              </button>
+            </div>
           </div>
           <div className="max-h-[380px] overflow-y-auto">
             <table className="w-full text-xs">
