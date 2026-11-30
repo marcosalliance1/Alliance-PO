@@ -570,28 +570,40 @@ export async function exportarRelatorioCliente(orc: Orcamento) {
   const totalReceitas = orc.bolsaFolia + orc.receitasSympla.reduce((s, l) => s + l.total, 0)
   const allItems      = [...orc.operacaoEstrutura, ...orc.equipe, ...orc.atracao, ...orc.abBebidas, ...orc.extras]
   const totalCliente  = allItems.reduce((s, i) => s + i.valorPassadoCliente, 0)
-  // Pago pela comissão (verba própria, externa às receitas) sai do saldo da turma.
+  // Verba da comissão (produtos/mesas): arrecadação externa aplicada no evento. Entra como
+  // recurso da turma — mostramos a composição inteira pra não ser lida como "lucro da festa".
   const totalPagoComissao = allItems.reduce((s, i) => s + (i.status === 'PAGO_COMISSAO' ? i.valorPassadoCliente : 0), 0)
-  const saldo         = totalReceitas - (totalCliente - totalPagoComissao)
+  const totalRecursos = totalReceitas + totalPagoComissao
+  const verbaRestante = totalRecursos - totalCliente
 
   doc.setFillColor(...HDR_BG); doc.rect(10, sy, 120, 7, 'F')
   doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.setTextColor(...HDR_TEXT)
   doc.text('RESUMO DA TURMA', 13, sy + 5.5)
 
-  const linhas: [string, number][] = [
-    ['(+) Total Arrecadado (Receitas)', totalReceitas],
-    ['(-) Total Investido no Evento',   totalCliente],
-    ...(totalPagoComissao > 0 ? ([['(+) Pago pela Comissão (verba própria)', totalPagoComissao]] as [string, number][]) : []),
-    ['Saldo da Turma',              saldo],
+  type LinhaResumo = { k: string; v: number; strong?: boolean }
+  const linhas: LinhaResumo[] = totalPagoComissao > 0 ? [
+    { k: 'Arrecadado pela turma (receitas)', v: totalReceitas },
+    { k: '(+) Verba extra da comissao (produtos/mesas)', v: totalPagoComissao },
+    { k: '= Total de recursos da turma', v: totalRecursos, strong: true },
+    { k: '(-) Investido no evento', v: totalCliente },
+    { k: 'Verba Restante', v: verbaRestante, strong: true },
+  ] : [
+    { k: 'Arrecadado pela turma (receitas)', v: totalReceitas },
+    { k: '(-) Investido no evento', v: totalCliente },
+    { k: 'Verba Restante', v: verbaRestante, strong: true },
   ]
-  doc.setFontSize(9); doc.setFont('helvetica', 'normal')
-  linhas.forEach(([k, v], i) => {
+  doc.setFontSize(9)
+  linhas.forEach(({ k, v, strong }, i) => {
     const ry = sy + 13 + i * 6
+    doc.setFont('helvetica', strong ? 'bold' : 'normal')
     doc.setTextColor(...TEXT_MUT); doc.text(k, 13, ry)
-    const isColor = k.includes('Saldo') || k.includes('Arrecadado')
-    doc.setTextColor(...(isColor ? (v >= 0 ? GREEN : RED) : TEXT))
+    const colorir = k.includes('Verba Restante')
+    doc.setTextColor(...(colorir ? (v >= 0 ? GREEN : RED) : TEXT))
     doc.text(formatBRL(v), 128, ry, { align: 'right' })
   })
+  const notaY = sy + 13 + linhas.length * 6
+  doc.setFontSize(7); doc.setFont('helvetica', 'italic'); doc.setTextColor(...TEXT_MUT)
+  doc.text('Verba restante = o que sobrou das verbas da turma apos o evento. Nao e lucro.', 13, notaY)
 
   // Rodapé (sem "Confidencial")
   const total = doc.getNumberOfPages()

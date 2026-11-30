@@ -485,6 +485,12 @@ function totalDespesas(orc: Orcamento) {
   return secoes.reduce((s, i) => s + (i.valorPassadoCliente ?? 0), 0)
 }
 
+// Verba que a comissão bancou com arrecadação externa (produtos/mesas) e aplicou no evento.
+function totalComissao(orc: Orcamento) {
+  const secoes = [...(orc.operacaoEstrutura ?? []), ...(orc.atracao ?? []), ...(orc.abBebidas ?? []), ...(orc.extras ?? []), ...(orc.equipe ?? [])]
+  return secoes.reduce((s, i) => s + ((i.status === 'PAGO_COMISSAO') ? (i.valorPassadoCliente ?? 0) : 0), 0)
+}
+
 // ─── Tabela de itens de uma seção ─────────────────────────────────────────────
 
 function PlanilhaSecao({ titulo, items, col1 = 'Item', col2 = 'Fornecedor' }: {
@@ -928,19 +934,36 @@ function SecaoPreEventos({ projeto }: { projeto: Projeto }) {
                 {(() => {
                   const receita = totalReceitas(orc)
                   const despesa = totalDespesas(orc)
-                  const saldo = receita - despesa
+                  const comissao = totalComissao(orc)
+                  const recursos = receita + comissao
+                  const verbaRestante = recursos - despesa
                   return (receita > 0 || despesa > 0) ? (
-                    <div className="grid grid-cols-3 gap-3">
-                      {[
-                        { label: 'Receita', value: receita, color: 'text-success' },
-                        { label: 'Despesa', value: despesa, color: 'text-primary' },
-                        { label: 'Saldo',   value: saldo,   color: saldo >= 0 ? 'text-success' : 'text-danger' },
-                      ].map(({ label, value, color }) => (
-                        <div key={label} className="bg-bg rounded-xl px-3 py-3 text-center">
-                          <div className="text-text-muted text-[10px] mb-1">{label}</div>
-                          <div className={`text-sm font-bold tabular-nums ${color}`}>{fmtBRL(value)}</div>
+                    <div className="bg-bg rounded-xl px-4 py-4 space-y-2 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-text-muted">Arrecadado pela turma (receitas)</span>
+                        <span className="tabular-nums text-text-main">{fmtBRL(receita)}</span>
+                      </div>
+                      {comissao > 0 && (
+                        <div className="flex justify-between">
+                          <span className="text-text-muted">(+) Verba extra da comissão (produtos/mesas)</span>
+                          <span className="tabular-nums text-text-main">{fmtBRL(comissao)}</span>
                         </div>
-                      ))}
+                      )}
+                      {comissao > 0 && (
+                        <div className="flex justify-between border-t border-white/8 pt-1.5">
+                          <span className="text-text-muted">Total de recursos da turma</span>
+                          <span className="tabular-nums text-text-main font-semibold">{fmtBRL(recursos)}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between">
+                        <span className="text-text-muted">(−) Investido no evento</span>
+                        <span className="tabular-nums text-text-main">{fmtBRL(despesa)}</span>
+                      </div>
+                      <div className="flex justify-between border-t border-white/8 pt-2">
+                        <span className="text-text-main font-semibold">Verba Restante</span>
+                        <span className={`tabular-nums font-bold ${verbaRestante >= 0 ? 'text-success' : 'text-danger'}`}>{fmtBRL(verbaRestante)}</span>
+                      </div>
+                      <div className="text-text-muted/60 text-[10px] pt-0.5">Verba restante = o que sobrou das verbas da turma após o evento. Não é lucro.</div>
                     </div>
                   ) : null
                 })()}
