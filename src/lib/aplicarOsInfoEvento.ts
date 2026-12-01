@@ -45,7 +45,7 @@ export interface ResumoMescla { novos: number; atualizados: number }
 
 /** 'mesclar' mantém o que já existe e só acrescenta/corrige; 'substituir' troca tudo pela OS. */
 export function mesclarFornecedores(atuais: InfoEventoFornecedor[], os: OsFornecedor[], modo: 'mesclar' | 'substituir'): { lista: InfoEventoFornecedor[]; resumo: ResumoMescla } {
-  const novoDaOs = (f: OsFornecedor): InfoEventoFornecedor => ({ categoria: f.servico, fornecedor: f.nome, status: 'fechado', contato: f.contato, telefone: f.telefone, chegada: f.chegada })
+  const novoDaOs = (f: OsFornecedor): InfoEventoFornecedor => ({ categoria: f.servico, fornecedor: f.nome, status: f.status ?? 'fechado', contato: f.contato, telefone: f.telefone, chegada: f.chegada })
   if (modo === 'substituir') return { lista: os.map(novoDaOs), resumo: { novos: os.length, atualizados: 0 } }
 
   const lista = atuais.map((f) => ({ ...f }))
@@ -74,7 +74,7 @@ const nomeAtracao = (s: string) => chave(s).replace(/^dj/, '')
 const minutos = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return (h < 12 ? h + 24 : h) * 60 + m } // madrugada vem depois da noite
 
 export function mesclarLineup(atuais: InfoEventoLineup[], os: OsLineup[], modo: 'mesclar' | 'substituir'): { lista: InfoEventoLineup[]; resumo: ResumoMescla } {
-  const novoDaOs = (l: OsLineup): InfoEventoLineup => ({ atracao: l.atracao, horarioInicio: l.inicio, horarioTermino: l.fim, status: 'fechado' })
+  const novoDaOs = (l: OsLineup): InfoEventoLineup => ({ atracao: l.atracao, horarioInicio: l.inicio, horarioTermino: l.fim, status: l.status ?? 'fechado' })
   const ordenar = (l: InfoEventoLineup[]) => [...l].sort((a, b) => minutos(a.horarioInicio || '12:00') - minutos(b.horarioInicio || '12:00'))
   if (modo === 'substituir') return { lista: ordenar(os.map(novoDaOs)), resumo: { novos: os.length, atualizados: 0 } }
 
@@ -96,13 +96,13 @@ export function mesclarLineup(atuais: InfoEventoLineup[], os: OsLineup[], modo: 
 
 // ───────── divergências com o que o sistema já sabe (só avisa; não altera) ─────────
 
-export function divergencias(os: OsLida, ref: { convidadosSistema?: number | null; dataEventoIso?: string | null }): string[] {
+export function divergencias(os: OsLida, ref: { convidadosSistema?: number | null; dataEventoIso?: string | null }, fonte = 'a OS'): string[] {
   const out: string[] = []
   if (os.convidados != null && ref.convidadosSistema && os.convidados !== ref.convidadosSistema)
-    out.push(`Convidados: a OS diz ${os.convidados.toLocaleString('pt-BR')}, o sistema (P.O.) tem ${ref.convidadosSistema.toLocaleString('pt-BR')}. O total do cabeçalho não é alterado por esta importação.`)
+    out.push(`Convidados: ${fonte} diz ${os.convidados.toLocaleString('pt-BR')}, o sistema (P.O.) tem ${ref.convidadosSistema.toLocaleString('pt-BR')}. O total do cabeçalho não é alterado por esta importação.`)
   if (os.data && ref.dataEventoIso) {
     const [a, m, d] = ref.dataEventoIso.slice(0, 10).split('-')
-    if (`${d}/${m}/${a}` !== os.data) out.push(`Data: a OS diz ${os.data}, o cabeçalho do projeto tem ${d}/${m}/${a}.`)
+    if (`${d}/${m}/${a}` !== os.data) out.push(`Data: ${fonte} diz ${os.data}, o cabeçalho do projeto tem ${d}/${m}/${a}.`)
   }
   return out
 }

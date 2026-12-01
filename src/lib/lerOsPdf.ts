@@ -8,8 +8,8 @@
 
 export interface ItemTexto { s: string; x: number; y: number; w: number }
 
-export interface OsFornecedor { nome: string; servico: string; contato: string; telefone: string; chegada: string }
-export interface OsLineup { atracao: string; inicio: string; fim: string } // HH:MM
+export interface OsFornecedor { nome: string; servico: string; contato: string; telefone: string; chegada: string; /** só a leitura da planilha informa; a OS sempre significa fechado */ status?: 'aberto' | 'aguardando' | 'fechado' }
+export interface OsLineup { atracao: string; inicio: string; fim: string; status?: 'aberto' | 'aguardando' | 'fechado' } // HH:MM
 
 export interface OsLida {
   numeroOs: string

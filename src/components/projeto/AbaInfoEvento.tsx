@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react'
-import { Calendar, Music, Users, Plus, Trash2, Paperclip, X, FileUp } from 'lucide-react'
+import { Calendar, Music, Users, Plus, Trash2, Paperclip, X, FileUp, Sheet } from 'lucide-react'
 import { ModalImportarOs } from './ModalImportarOs'
+import { ModalPlanilhaEvento } from './ModalPlanilhaEvento'
 import type { Projeto, InfoEvento, FornecedorStatus, NotaFiscal } from '../../types'
 import { statusFornecedor, lineupView } from '../../types'
 
@@ -75,6 +76,7 @@ const CAMPOS: [keyof InfoEvento, string][] = [
 export const AbaInfoEvento: React.FC<Props> = ({ projeto, onChange, isAdmin }) => {
   const info = projeto.infoEvento ?? INFO_EVENTO_VAZIO
   const [importando, setImportando] = useState(false)
+  const [planilha, setPlanilha] = useState<null | 'vincular' | 'ler'>(null)
   const upd =(patch: Partial<InfoEvento>) => onChange({ ...info, ...patch })
 
   const inputCls = 'w-full bg-surface border border-bordercol rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-accent transition-colors'
@@ -85,12 +87,34 @@ export const AbaInfoEvento: React.FC<Props> = ({ projeto, onChange, isAdmin }) =
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <p className="text-xs text-muted">Preencha as informações do evento.</p>
         {isAdmin && (
-          <button onClick={() => setImportando(true)} className="flex items-center gap-1.5 text-xs text-accent border border-accent/40 hover:bg-accent/10 rounded-lg px-3 py-1.5 transition-colors">
-            <FileUp className="w-3.5 h-3.5" /> Importar OS (PDF)
-          </button>
+          <div className="flex items-center gap-2 flex-wrap">
+            {info.planilhaEvento ? (
+              <>
+                <button onClick={() => setPlanilha('ler')} title={`Aba vinculada: ${info.planilhaEvento.titulo}${info.planilhaEvento.lidoEm ? ` · lida em ${new Date(info.planilhaEvento.lidoEm).toLocaleDateString('pt-BR')}` : ''}`}
+                  className="flex items-center gap-1.5 text-xs text-accent border border-accent/40 hover:bg-accent/10 rounded-lg px-3 py-1.5 transition-colors">
+                  <Sheet className="w-3.5 h-3.5" /> Ler da planilha
+                </button>
+                <button onClick={() => setPlanilha('vincular')} className="text-[11px] text-muted hover:text-accent underline">trocar aba</button>
+              </>
+            ) : (
+              <button onClick={() => setPlanilha('vincular')} className="flex items-center gap-1.5 text-xs text-accent border border-accent/40 hover:bg-accent/10 rounded-lg px-3 py-1.5 transition-colors">
+                <Sheet className="w-3.5 h-3.5" /> Vincular planilha
+              </button>
+            )}
+            <button onClick={() => setImportando(true)} className="flex items-center gap-1.5 text-xs text-accent border border-accent/40 hover:bg-accent/10 rounded-lg px-3 py-1.5 transition-colors">
+              <FileUp className="w-3.5 h-3.5" /> Importar OS (PDF)
+            </button>
+          </div>
         )}
       </div>
+      {info.planilhaEvento && isAdmin && (
+        <p className="text-[11px] text-muted -mt-2">
+          Vinculado à aba <span className="text-white">{info.planilhaEvento.titulo}</span> da planilha de eventos
+          {info.planilhaEvento.lidoEm ? ` · última leitura em ${new Date(info.planilhaEvento.lidoEm).toLocaleDateString('pt-BR')}` : ' · ainda não lida'}.
+        </p>
+      )}
       {importando && <ModalImportarOs projeto={projeto} info={info} onAplicar={(novo) => { onChange(novo); setImportando(false) }} onFechar={() => setImportando(false)} />}
+      {planilha && <ModalPlanilhaEvento projeto={projeto} info={info} modo={planilha} onSalvar={onChange} onAplicar={(novo) => { onChange(novo); setPlanilha(null) }} onFechar={() => setPlanilha(null)} />}
 
       {/* Dados gerais */}
       <div className="bg-surface-2 border border-bordercol rounded-card p-5">

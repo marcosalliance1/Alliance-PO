@@ -200,6 +200,16 @@ export interface InfoEvento {
   fornecedores: InfoEventoFornecedor[]
   lineup: InfoEventoLineup[]
   linkVenda: string | null
+  planilhaEvento?: VinculoPlanilhaEvento
+}
+
+// Vínculo do projeto com a aba do evento na planilha "EVENTOS … - INFORMAÇÕES" (gid = id numérico da aba; não muda se renomearem).
+export interface VinculoPlanilhaEvento {
+  spreadsheetId: string
+  gid: number
+  titulo: string
+  vinculadoEm: string
+  lidoEm?: string
 }
 
 export interface Projeto {
