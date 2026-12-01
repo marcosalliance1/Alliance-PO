@@ -69,8 +69,14 @@ function ResultadoProjetos({ boletim, cap, dimensaoProjetos, filtroProj }: { bol
   const totalReceitas    = receitas.reduce((s, i) => s + (i.v_lancamento ?? 0), 0)
   const totalDespesas    = despesas.reduce((s, i) => s + (i.v_lancamento ?? 0), 0)
   const totalRendimentos = rendimentos.reduce((s, i) => s + (i.v_lancamento ?? 0), 0)
-  const resultado = totalReceitas - totalDespesas
-  const margem = totalReceitas > 0 ? (resultado / totalReceitas) * 100 : 0
+  // Receita em aberto (ainda não liquidada no Everest) NÃO entra no Resultado Caixa: a conta usa só o realizado
+  const receitasAbertas = receitas.filter(r => r.situacao !== 'LIQUIDADO')
+  const totalReceitasAberto = receitasAbertas.reduce((s, i) => s + (i.v_lancamento ?? 0), 0)
+  const totalReceitasRecebido = totalReceitas - totalReceitasAberto
+  const resultado = totalReceitasRecebido - totalDespesas
+  const margem = totalReceitasRecebido > 0 ? (resultado / totalReceitasRecebido) * 100 : 0
+  const maiorAberto = receitasAbertas.reduce<BoletimRecord | null>((m, i) => (!m || (i.v_lancamento ?? 0) > (m.v_lancamento ?? 0) ? i : m), null)
+  const dataBR = (iso: string | null | undefined) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : 'sem data' }
 
   // Resultado Total (CAP + Tarifas Boletim)
   const totalDespesasP = Object.values(despTotalPorProj).reduce((s, v) => s + v, 0)
@@ -175,7 +181,17 @@ function ResultadoProjetos({ boletim, cap, dimensaoProjetos, filtroProj }: { bol
         <div className="card">
           <h3 className="text-text-main text-sm font-semibold mb-3 pb-2 border-b border-white/10">Resultado Caixa <span className="text-xs text-text-muted font-normal">Movimentos bancários realizados</span></h3>
           <div className="space-y-2.5">
-            <div className="flex justify-between text-sm"><span className="text-text-muted">Receitas</span><span className="font-semibold" style={{ color: C_RECEITA }}>{fmtCompact(totalReceitas)}</span></div>
+            <div className="flex justify-between text-sm"><span className="text-text-muted">Receitas <span className="text-xs">(realizadas)</span></span><span className="font-semibold" style={{ color: C_RECEITA }}>{fmtCompact(totalReceitasRecebido)}</span></div>
+            {totalReceitasAberto > 0.005 && (
+              <div className="-mt-1 pl-3 space-y-1 text-xs" data-testid="receita-aberto">
+                <div className="flex justify-between"><span style={{ color: C_CORAL }}>↳ a receber (em aberto) · {receitasAbertas.length} lanç. · fora da conta</span><span className="font-semibold" style={{ color: C_CORAL }}>{fmtCompact(totalReceitasAberto)}</span></div>
+                {maiorAberto && (
+                  <p className="text-[11px] text-text-muted leading-snug">
+                    Maior em aberto: {fmtCompact(maiorAberto.v_lancamento ?? 0)} · venc. {dataBR(maiorAberto.d_vencimento)}. O Resultado Total ao lado inclui esse valor.
+                  </p>
+                )}
+              </div>
+            )}
             <div className="flex justify-between text-sm"><span className="text-text-muted">Despesas</span><span className="font-semibold" style={{ color: C_DESPESA }}>{fmtCompact(totalDespesas)}</span></div>
             <div className="flex justify-between text-sm border-t border-white/10 pt-2"><span className="text-text-muted">Resultado</span><span className="font-bold" style={{ color: resultado >= 0 ? C_RECEITA : C_DESPESA }}>{fmtCompact(resultado)}</span></div>
             <div className="flex justify-between text-sm"><span className="text-text-muted">Margem</span><span className="font-bold" style={{ color: C_AZUL }}>{margem.toFixed(1)}%</span></div>
