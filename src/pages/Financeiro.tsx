@@ -73,6 +73,7 @@ function ResultadoProjetos({ boletim, cap, dimensaoProjetos, filtroProj }: { bol
   const receitasAbertas = receitas.filter(r => r.situacao !== 'LIQUIDADO')
   const totalReceitasAberto = receitasAbertas.reduce((s, i) => s + (i.v_lancamento ?? 0), 0)
   const totalReceitasRecebido = totalReceitas - totalReceitasAberto
+  const receitasRecebidas = receitas.filter(r => r.situacao === 'LIQUIDADO') // base dos visuais de resultado (donut, top 10, tabela)
   const resultado = totalReceitasRecebido - totalDespesas
   const margem = totalReceitasRecebido > 0 ? (resultado / totalReceitasRecebido) * 100 : 0
   const maiorAberto = receitasAbertas.reduce<BoletimRecord | null>((m, i) => (!m || (i.v_lancamento ?? 0) > (m.v_lancamento ?? 0) ? i : m), null)
@@ -104,7 +105,7 @@ function ResultadoProjetos({ boletim, cap, dimensaoProjetos, filtroProj }: { bol
 
   // Margem % por ensino
   const porNivelMargem: Record<string, { receita: number; despesa: number }> = {}
-  for (const i of receitas) { const n = nivelEnsino(i.desc_centro_custo); porNivelMargem[n] ??= { receita: 0, despesa: 0 }; porNivelMargem[n].receita += i.v_lancamento ?? 0 }
+  for (const i of receitasRecebidas) { const n = nivelEnsino(i.desc_centro_custo); porNivelMargem[n] ??= { receita: 0, despesa: 0 }; porNivelMargem[n].receita += i.v_lancamento ?? 0 }
   for (const [p, d] of Object.entries(despTotalPorProj)) { const n = nivelEnsino(p); porNivelMargem[n] ??= { receita: 0, despesa: 0 }; porNivelMargem[n].despesa += d }
   const donutMargem = Object.entries(porNivelMargem)
     .filter(([, v]) => v.receita > 0)
@@ -124,7 +125,7 @@ function ResultadoProjetos({ boletim, cap, dimensaoProjetos, filtroProj }: { bol
     .sort((a, b) => b.value - a.value)
 
   const projMapTotal: Record<string, { receita: number; despesa: number }> = {}
-  for (const i of receitas) { projMapTotal[i.desc_centro_custo] ??= { receita: 0, despesa: 0 }; projMapTotal[i.desc_centro_custo].receita += i.v_lancamento ?? 0 }
+  for (const i of receitasRecebidas) { projMapTotal[i.desc_centro_custo] ??= { receita: 0, despesa: 0 }; projMapTotal[i.desc_centro_custo].receita += i.v_lancamento ?? 0 }
   for (const [p, d] of Object.entries(despTotalPorProj)) { if (!p) continue; projMapTotal[p] ??= { receita: 0, despesa: 0 }; projMapTotal[p].despesa += d }
   const top10 = Object.entries(projMapTotal)
     .filter(([n]) => n)
@@ -289,7 +290,8 @@ function ResultadoProjetos({ boletim, cap, dimensaoProjetos, filtroProj }: { bol
       </div>
 
       <div className="card">
-        <h3 className="text-text-main text-sm font-semibold mb-4">Top 10 Projetos por Resultado</h3>
+        <h3 className="text-text-main text-sm font-semibold mb-1">Top 10 Projetos por Resultado</h3>
+        <p className="text-[11px] text-text-muted mb-3">Receita realizada (liquidada) menos despesas</p>
         {top10.length > 0 ? (
           <div className="space-y-3">
             {top10.map((p, idx) => {
@@ -314,7 +316,7 @@ function ResultadoProjetos({ boletim, cap, dimensaoProjetos, filtroProj }: { bol
       {/* Tabela Geral de Projetos */}
       {tabelaEnsinos.length > 0 && (
         <div className="card p-0 overflow-hidden">
-          <div className="px-5 py-3 border-b border-white/10 text-text-main text-sm font-semibold">Tabela Geral de Projetos</div>
+          <div className="px-5 py-3 border-b border-white/10 text-text-main text-sm font-semibold">Tabela Geral de Projetos <span className="text-xs text-text-muted font-normal">receita realizada (liquidada){totalReceitasAberto > 0.005 ? ` · fora da conta: ${fmtCompact(totalReceitasAberto)} a receber em aberto` : ''}</span></div>
           <div className="flex items-center px-5 py-2.5 border-b border-white/10 bg-white/5 text-[11px] font-semibold text-text-muted uppercase tracking-wider">
             <span className="flex-1">Projeto / Instituição / Ensino</span>
             <span className="w-28 text-right shrink-0">Receita</span>
