@@ -3,13 +3,16 @@ import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, Legend, PieChart, Pie, Cell, AreaChart, Area,
 } from 'recharts'
-import { Upload, Loader, TrendingUp, CreditCard, BarChart2, ChevronDown, ChevronRight, Table2, Search, ChevronLeft, FileDown, Package, Layers } from 'lucide-react'
+import { Upload, Loader, TrendingUp, CreditCard, BarChart2, ChevronDown, ChevronRight, Table2, Search, ChevronLeft, FileDown, FileText, Package, Layers } from 'lucide-react'
 import { useFinanceiro, type BoletimRecord, type CAPRecord, type DimensaoProjetoRecord } from '../hooks/useFinanceiro'
 import { fmtCompact, tempoDesde, mesAno, nivelEnsino } from '../utils/parseFinanceiro'
 import { useAuth } from '../contexts/AuthContext'
 import { Toast } from '../components/ui/Toast'
 import { KPICard } from '../components/dashboard/KPICard'
 import { gerarRelatorioFinanceiro, capturarGraficos } from '../lib/gerarRelatorioFinanceiro'
+import { gerarRelatorioProjeto } from '../lib/gerarRelatorioProjeto'
+import { carregarLogoParaPdf } from '../lib/logoParaPdf'
+import logoAlliance from '../assets/alliance-logo.png'
 
 // ─── Constantes visuais ───────────────────────────────────────────
 const C_RECEITA = '#00b894'
@@ -1342,6 +1345,21 @@ export function Financeiro() {
     gerarRelatorioFinanceiro(abaAtiva, boletim, cap, dimensaoProjetos, filtroProj, graficos)
   }
 
+  // Relatório de apresentação do projeto filtrado (PDF novo; o Exportar PDF antigo continua igual)
+  async function handleRelatorioProjeto() {
+    const f = filtroProj.trim().toLowerCase()
+    if (!f) { setToast({ mensagem: 'Digite o projeto no filtro (ex.: unifenas 42) para gerar o relatório.', tipo: 'erro' }); return }
+    const achou = boletim.some(r => (r.desc_centro_custo ?? '').toLowerCase().includes(f)) || cap.some(r => (r.desc_centro_custo ?? '').toLowerCase().includes(f))
+    if (!achou) { setToast({ mensagem: `Nenhum lançamento encontrado para "${filtroProj.trim()}".`, tipo: 'erro' }); return }
+    try {
+      const logo = await carregarLogoParaPdf(logoAlliance) // sem logo, o relatório sai igual
+      gerarRelatorioProjeto(boletim, cap, filtroProj, { logo, atualizadoEm: uploadMeta.BOLETIM ? tempoDesde(uploadMeta.BOLETIM.uploaded_at) : undefined })
+      setToast({ mensagem: 'Relatório do projeto gerado.', tipo: 'sucesso' })
+    } catch (e: any) {
+      setToast({ mensagem: `Erro ao gerar o relatório: ${e?.message ?? e}`, tipo: 'erro' })
+    }
+  }
+
   async function handleBoletim(arquivo: File | undefined) {
     if (!arquivo) return
     if (!arquivo.name.toLowerCase().endsWith('.xlsx')) { setToast({ mensagem: 'Envie um arquivo .xlsx válido.', tipo: 'erro' }); return }
@@ -1391,6 +1409,15 @@ export function Financeiro() {
           >
             <FileDown size={14} />
             Exportar PDF
+          </button>
+          <button
+            onClick={handleRelatorioProjeto}
+            disabled={semDados || !filtroProj.trim()}
+            title={filtroProj.trim() ? 'Relatório de apresentação do projeto filtrado' : 'Digite o projeto no filtro para gerar o relatório'}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 bg-primary/10 border border-primary/20 text-primary hover:bg-primary/20"
+          >
+            <FileText size={14} />
+            Relatório do projeto
           </button>
         </div>
 
