@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import type { Projeto, ItemCusto, ItemCatalogo, TAP, Receitas, ConciliacaoEverest, CustoAdicional, InfoEvento } from '../types'
 import { isCartaoPagamento, CARTOES_PAGAMENTO } from '../types'
 import { formatBRL } from '../utils/formatters'
+import { divisorPorFormando } from '../utils/calculos'
 import { TAPForm } from '../components/projeto/TAPForm'
 import { SecaoCusto } from '../components/projeto/SecaoCusto'
 import { ResumoGeral } from '../components/projeto/ResumoGeral'
@@ -265,7 +266,7 @@ function ViewProjetoInterno({
           <SecaoCusto
             key={secao.id}
             secao={secao}
-            qtdFormandos={projeto.tap.qtdFormandos}
+            qtdFormandos={divisorPorFormando(projeto.tap)}
             bancoItens={bancoItens}
             onAddItem={() => onAddItem(secao.id)}
             onAddItemFromBanco={(partial) => onAddItemFromBanco(secao.id, partial)}

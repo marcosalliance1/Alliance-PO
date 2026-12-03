@@ -64,6 +64,18 @@ export function projetoVisaoCliente(projeto: Projeto): Projeto {
   }
 }
 
+/**
+ * Divisor do "Custo por formando". A P.O. (planilha) divide por ADESÕES PREVISTAS
+ * ('0. TAP - TERMO ABERTURA'!F8), não pelo total de alunos da turma.
+ * Fallback: total de alunos quando adesões previstas não está preenchida.
+ */
+export function divisorPorFormando(tap: { qtdFormandos?: number | null; adesoesPrevistas?: number | null }): number {
+  const ad = Number(tap?.adesoesPrevistas)
+  if (Number.isFinite(ad) && ad > 0) return ad
+  const qf = Number(tap?.qtdFormandos)
+  return Number.isFinite(qf) && qf > 0 ? qf : 1
+}
+
 export function calcTotaisSecao(secao: SecaoCusto, qtdFormandos: number): TotaisSecao {
   const itens = filtrarItensCalculo(secao.itens)
   const totalVendido = itens.reduce((s, i) => s + (i.totalAtual ?? 0), 0)
@@ -101,7 +113,7 @@ export function calcReceitaBaile(r: Receitas): number {
 
 export function calcResumoProjeto(projeto: Projeto): ResumoProjeto {
   const r = projeto.receitas
-  const qf = projeto.tap.qtdFormandos || 1
+  const qf = divisorPorFormando(projeto.tap)
 
   const receitas = Object.entries(r).map(([key, l]) => ({
     descricao: key,
