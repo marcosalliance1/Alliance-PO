@@ -1,4 +1,5 @@
 import type { ItemCusto, SecaoCusto, Projeto, TotaisSecao, ResumoProjeto, Receitas, ReceitaLinha } from '../types'
+import { ehLinhaSomaDasSeguintes } from './linhaSoma'
 
 export function calcValorProjetado(valorUnitarioAtual: number, ipca: number, parcelas: number): number {
   const safeIpca = (ipca == null || isNaN(ipca)) ? 0 : ipca
@@ -33,13 +34,15 @@ function isLinhaAgrupadora(item: ItemCusto, todosItens: ItemCusto[]): boolean {
  * - Exclui linhas com status === 'N/A' (itens cancelados/riscados em vermelho)
  * - Exclui linhas agrupadoras (subtotais automáticos que somam as filhas)
  * - Exclui linhas de somatório pai (Sub Cat. vazia — linha pai que agrega filhas)
+ * - Exclui cabeçalho de grupo com Sub Cat. preenchida cujo valor é a soma das linhas de baixo (ver linhaSoma.ts)
  */
 export function filtrarItensCalculo(itens: ItemCusto[]): ItemCusto[] {
   return itens.filter(
-    (item) =>
+    (item, idx) =>
       item.status !== 'N/A' &&
       !isLinhaAgrupadora(item, itens) &&
-      (item.subcategoria?.trim() ?? '') !== '',
+      (item.subcategoria?.trim() ?? '') !== '' &&
+      !ehLinhaSomaDasSeguintes(itens, idx),
   )
 }
 

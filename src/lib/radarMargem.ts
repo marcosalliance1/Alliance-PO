@@ -1,6 +1,7 @@
 // Radar de margem — motor PURO (sem React, sem rede). Entra `projetos` + posição do SGE; sai o semáforo e as ações por projeto.
 // Base: calcularProjeto() do dashboard Metas de margem (mesmas regras de 04/11/2026) + prazo, exposição, estresse, SGE e ações.
 // Paridade com o relatório gerado pelo script local (radar_margem/radar_lib.mjs, Radar de 10/11/2026).
+import { ehLinhaSomaDasSeguintes } from '../utils/linhaSoma'
 import { calcularProjeto, type ItemBruto, type MetasPct, type ProjetoBruto, type SecaoBruta } from './economiaFechados'
 
 export const REGRAS = {
@@ -85,11 +86,11 @@ export function itensDeCalculo(secoes: SecaoBruta[] | null | undefined): ItemRad
   const out: ItemRadar[] = []
   for (const sc of secoes ?? []) {
     const todos = sc.itens ?? []
-    for (const it of todos) {
-      if (it.status !== 'N/A' && !agrupadora(it, todos) && (it.subcategoria ?? '').trim() !== '') {
+    todos.forEach((it, idx) => {
+      if (it.status !== 'N/A' && !agrupadora(it, todos) && (it.subcategoria ?? '').trim() !== '' && !ehLinhaSomaDasSeguintes(todos, idx)) {
         out.push({ ...(it as ItemRadar), _aba: `${sc.numero ?? ''} ${sc.nome ?? ''}`.trim() })
       }
-    }
+    })
   }
   return out
 }

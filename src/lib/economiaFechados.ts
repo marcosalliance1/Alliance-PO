@@ -16,6 +16,8 @@
 //   Cobertura = Líquida ÷ FALTA · AINDA FALTA = FALTA − Líquida
 //   Potencial a economizar = Σ orçado dos itens com status 'estimado' (ainda não contratados; é onde ainda pode haver economia)
 
+import { ehLinhaSomaDasSeguintes } from '../utils/linhaSoma'
+
 export type Ensino = 'MEDIO' | 'SUPERIOR' | 'FUNDAMENTAL'
 export interface MetasPct { MEDIO: number; SUPERIOR: number; FUNDAMENTAL: number }
 export const METAS_PADRAO: MetasPct = { MEDIO: 25, SUPERIOR: 15, FUNDAMENTAL: 15 }
@@ -156,16 +158,18 @@ export interface ResultadoProjeto {
   atualizadoEm: string | null
 }
 
+
 const n0 = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 const ehNumero = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 
-/** Mesma regra de src/utils/calculos.ts → filtrarItensCalculo (sem importar: este módulo é puro). */
+/** Mesma regra de src/utils/calculos.ts → filtrarItensCalculo (sem importar o app: este módulo é puro). */
 function itensDeCalculo(itens: ItemBruto[]): ItemBruto[] {
-  return itens.filter((i) => {
+  return itens.filter((i, idx) => {
     if (i.status === 'N/A') return false
     if ((i.subcategoria ?? '').trim() === '') return false
     const cod = (i.codigo ?? '').trim()
     if (cod && itens.some((o) => o !== i && (o.codigo ?? '').startsWith(cod + '.'))) return false
+    if (ehLinhaSomaDasSeguintes(itens, idx)) return false
     return true
   })
 }
