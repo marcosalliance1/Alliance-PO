@@ -84,9 +84,9 @@ const MultiComboboxFornecedor: React.FC<Props> = ({
         {selected.map(s => (
           <span
             key={s}
-            className="inline-flex items-center gap-0.5 bg-accent/20 text-accent text-[10px] rounded px-1 py-0.5 shrink-0 max-w-[100px]"
+            className="inline-flex items-start gap-0.5 bg-accent/20 text-accent text-[10px] rounded px-1 py-0.5 shrink-0 max-w-full"
           >
-            <span className="truncate">{s}</span>
+            <span className="whitespace-normal break-words">{s}</span>
             <button
               type="button"
               onMouseDown={e => { e.stopPropagation(); removeTag(s) }}
