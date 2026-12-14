@@ -253,7 +253,7 @@ const LinhaItem: React.FC<{
 const COLUNAS: { label: React.ReactNode; align?: 'right' | 'center'; w: number; resize?: boolean }[] = [
   { label: '#', w: 40 },
   { label: 'Item', w: 150, resize: true },
-  { label: 'Fornecedor', w: 160, resize: true },
+  { label: 'Fornecedor', w: 240, resize: true },
   { label: 'Qtde', align: 'right', w: 80, resize: true },
   { label: 'Custo Unit.', align: 'right', w: 150, resize: true },
   { label: 'Total Orç.', align: 'right', w: 120, resize: true },
@@ -267,7 +267,7 @@ const COLUNAS: { label: React.ReactNode; align?: 'right' | 'center'; w: number; 
   { label: 'Notas', w: 120, resize: true },
   { label: '', w: 44 },
 ]
-const WIDTHS_KEY = 'alliance_planilha_colwidths'
+const WIDTHS_KEY = 'alliance_planilha_colwidths_v2'
 function loadWidths(): number[] {
   try {
     const r = localStorage.getItem(WIDTHS_KEY)
